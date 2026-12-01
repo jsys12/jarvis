@@ -77,6 +77,12 @@ def build_apps(config: dict) -> list[App]:
             ["claude.exe"],
         ),
         App(
+            "Graveyard2", "кладбище",
+            ["кладбище", "хранитель"],
+            [("exe", _expand(r"D:\games\Graveyard Keeper 2 v1.010.1g\GraveyardKeeper2.exe"))],
+            ["GraveyardKeeper2.exe"],
+        ),
+        App(
             "vscode", "Вэ Эс Код",
             ["вс код", "вэ эс код", "в эс код", "вес код", "vs code", "vscode", "вс-код"],
             [("exe", _expand(r"%LOCALAPPDATA%\Programs\Microsoft VS Code\Code.exe"))],

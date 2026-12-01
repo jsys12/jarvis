@@ -1,10 +1,22 @@
 {
-  "wake_words": ["феникс", "финикс", "феникса", "fenix", "phoenix", "джарвис", "jarvis"],
-  "tts_backend": "auto",
+  "wake_words": [
+    "Галя",
+    "Гарь",
+    "Галиночка",
+    "Гаааль",
+    "гаэль",
+    "Галина",
+    "Галь",
+    "fenix",
+    "phoenix",
+    "джарвис",
+    "jarvis"
+  ],
+  "tts_backend": "silero",
   "xtts_ref": "voices/jarvis.wav",
-  "tts_voice": "ruslan",
+  "tts_voice": "irina",
   "voice_rate": 1.15,
-  "voice": "Pavel",
+  "voice": "Irina",
   "music_app": "яндекс музыка",
   "music_wait_sec": 6,
   "dialog_window_sec": 8,
@@ -16,14 +28,30 @@
   "whisper_model": "auto",
   "whisper_device": "auto",
   "use_llm": true,
-  "llm_model": "qwen2.5:1.5b-instruct",
+  "llm_model": "qwen3.5:4b",
   "ollama_url": "http://127.0.0.1:11434",
   "app_paths": {},
   "custom_commands": [
     {
-      "phrases": ["запусти игру", "врубай катку"],
+      "phrases": [
+        "запусти игру",
+        "врубай катку"
+      ],
       "action": "steam://rungameid/570",
       "reply": "Запускаю Доту. Удачной игры."
     }
+  ],
+  "silero_speaker": "xenia",
+  "asr_backend": "sherpa",
+  "local_answers": true,
+  "stop_words": [
+    "стоп",
+    "хватит",
+    "замолчи",
+    "тихо",
+    "тише",
+    "отмена",
+    "довольно",
+    "хорош"
   ]
 }

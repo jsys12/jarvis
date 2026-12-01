@@ -132,6 +132,7 @@ class IntentHandler:
         self.steam_games = scan_steam_games()
         self.music_app = config.get("music_app", "яндекс музыка")
         self.music_wait = float(config.get("music_wait_sec", 6))
+        self.local_answers = bool(config.get("local_answers", True))
         self.last_file = None    # последний созданный файл — для «открой его»
         self.last_folder = None  # последняя папка — для «что в ней»
         self.dialog = deque(maxlen=12)  # история диалога для LLM
@@ -223,6 +224,12 @@ class IntentHandler:
             engine, where, query = search
             actions.open_search(engine, query)
             return f"Ищу {where}: {query}."
+
+        # Справочный вопрос — «Галя, рецепт перловой каши», «что такое фотосинтез»:
+        # отвечает локальная LLM своими словами, без поиска в интернете
+        reply = self._know(cmd)
+        if reply:
+            return reply
 
         tokens = [t for t in cmd.split() if t not in FILLER]
         verb_open = any(_is_open_verb(t) for t in tokens)
@@ -447,6 +454,37 @@ class IntentHandler:
                 self.last_folder = folder
                 return files.describe_folder(folder)
             return "Какую папку посмотреть?"
+        return None
+
+    # --- справочные вопросы (отвечает локальная LLM) -----------------------
+
+    # Слова-маркеры: по ним вопрос уходит не в поиск, а в локальную модель.
+    _KNOW_CUES = (
+        "рецепт", "как приготов", "как свар", "как вар", "как запеч", "как пожар",
+        "сколько варить", "сколько варится", "сколько калорий", "калорийность",
+        "что такое", "кто такой", "кто такая", "кто такие", "что значит",
+        "что означает", "расскажи", "объясни", "почему", "зачем",
+        "как работает", "как устроен", "чем отличается", "в чем разница",
+        "польза", "вред", "как выбрать", "как ухаживать",
+    )
+    # То, что меняется каждый день: тут LLM соврёт, нужен интернет.
+    _KNOW_EXCLUDE = ("погод", "курс", "новост", "пробк", "расписани",
+                     "цена", "цены", "стоимость", "билет", "матч", "счет матча")
+
+    def _know(self, cmd: str) -> str | None:
+        """Ответить на вопрос силами локальной LLM (результат идёт в озвучку)."""
+        if not self.local_answers or self.brain is None:
+            return None
+        if not getattr(self.brain, "available", False):
+            return None
+        if any(w in cmd for w in self._KNOW_EXCLUDE):
+            return None
+        if not any(cue in cmd for cue in self._KNOW_CUES):
+            return None
+        text = self.brain.answer(cmd, list(self.dialog))
+        if text:
+            self.last_was_chat = True  # дальше можно переспросить без wake-слова
+            return text
         return None
 
     def _do_open(self, target: str) -> str:

@@ -32,6 +32,7 @@ Piper (ru_RU ruslan/dmitri, ~0.2 с на CPU), фолбэк — системны
 - Свои команды в `config.json` — фраза → exe / ссылка / steam-URI.
 - **Игры Steam**: библиотека индексируется по appmanifest — «запусти сабнатику»
   работает для любой установленной игры (запуск через steam://rungameid).
+- **Ответы на вопросы локально**: «рецепт перловой каши», «что такое фотосинтез» — модель отвечает своими словами и сразу озвучивает, без открытия браузера (погода, курсы, новости по-прежнему уходят в поиск). Выключается `local_answers`.
 - **LLM-фолбэк**: команды, которые правила не поняли, разбирает локальная
   нейронка (Qwen2.5 1.5B через [Ollama](https://ollama.com), ~0.3 с на GPU).
   Опционально: `winget install Ollama.Ollama && ollama pull qwen2.5:1.5b-instruct`;
@@ -62,7 +63,7 @@ pip install -r requirements.txt
 python -m jarvis
 ```
 
-При первом запуске модель Vosk скачается автоматически в `models/`.
+Модель распознавания лежит в `models/`: для `asr_backend: vosk` она скачается сама, для `sherpa` её нужно один раз распаковать туда из `https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models` (архив `sherpa-onnx-streaming-zipformer-small-ru-vosk-int8-2025-08-16.tar.bz2`, 23 МБ).
 
 Запуск без окна консоли: `pythonw -m jarvis`.
 
@@ -112,11 +113,11 @@ Python — упаковывать их в один файл нет смысла 
 
 | Компонент | Решение |
 |---|---|
-| Wake-слово (стриминг) | Vosk (Kaldi), модель `vosk-model-small-ru-0.22` |
+| Wake-слово (стриминг) | sherpa-onnx (ONNX Runtime) или Vosk (Kaldi) — переключается `asr_backend` в конфиге; модель `sherpa-onnx-streaming-zipformer-small-ru-vosk-int8-2025-08-16` |
 | Расшифровка команды | faster-whisper (CTranslate2): GPU → `large-v3-turbo` int8_float16, CPU → `small` int8; `whisper_device`/`whisper_model` в конфиге, отключается `use_whisper: false` |
 | GPU | CUDA-библиотеки из pip (`nvidia-cublas-cu12`, `nvidia-cudnn-cu12`), системная CUDA не нужна |
 | Понимание команд | правила (мс) + LLM-фолбэк: Qwen2.5-1.5B-Instruct через Ollama REST (опционально) |
-| Синтез речи | Piper TTS (ONNX, CPU): `tts_voice` ruslan/dmitri, скорость `voice_rate`; фолбэки WinRT/Pavel и SAPI. Прослушка: `python scripts/voicedemo.py` |
+| Синтез речи | Silero TTS (torch, CPU): `silero_speaker` baya/kseniya/xenia, ~0.1-0.3 с; запасной Piper (ONNX, `tts_voice` irina/ruslan/dmitri), фолбэки WinRT/Irina и SAPI. Скорость `voice_rate` |
 | Микрофон | sounddevice (PortAudio) |
 | Трей | pystray + Pillow |
 

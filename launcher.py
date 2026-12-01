@@ -29,6 +29,13 @@ def project_dir() -> Path:
 
 
 def find_pythonw() -> str:
+    # 0) локальное окружение проекта (.venv/venv рядом с exe) — там стоят
+    #    зависимости; pythonw из PATH может оказаться другим Python
+    for venv in (".venv", "venv", "env"):
+        cand = project_dir() / venv / "Scripts" / "pythonw.exe"
+        if cand.exists():
+            return str(cand)
+    # 1) pythonw из PATH
     for name in ("pythonw.exe", "pythonw"):
         found = shutil.which(name)
         if found:

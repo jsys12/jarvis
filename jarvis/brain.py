@@ -44,6 +44,15 @@ CHAT_SYSTEM = (
     "без markdown и эмодзи: твой ответ озвучивается вслух."
 )
 
+ANSWER_SYSTEM = (
+    "Ты — Галя, локальный голосовой ассистент на Windows. Твой ответ озвучивается "
+    "вслух синтезатором речи, поэтому пиши так, как говорят: без markdown, списков, "
+    "звёздочек, ссылок, таблиц и эмодзи. Отвечай по-русски, по существу, 3–6 предложений. "
+    "Если спрашивают рецепт — назови количества, порядок действий и время приготовления. "
+    "Если вопрос про факты, которые меняются (погода, курсы, новости), не выдумывай — "
+    "скажи, что это нужно посмотреть. Если не уверен — признайся честно."
+)
+
 
 class Brain:
     def __init__(self, model: str = "qwen2.5:1.5b-instruct",
@@ -85,6 +94,9 @@ class Brain:
             "messages": messages,
             "stream": False,
             "keep_alive": -1,  # держим модель в VRAM, иначе каждый раз ~десятки секунд загрузки
+            # режим рассуждений выключаем: иначе модель тратит лимит токенов на
+            # "thinking" и возвращает пустой content (проверено на qwen3.5)
+            "think": False,
             "options": {"temperature": temperature, "num_predict": num_predict},
         }
         if fmt:
@@ -113,6 +125,27 @@ class Brain:
             return text or None
         except Exception:
             log.exception("LLM-диалог не удался")
+            return None
+
+    def answer(self, cmd: str, history: list | None = None) -> str | None:
+        """Развёрнутый ответ на вопрос своими словами (озвучивается как есть).
+
+        В отличие от chat() — до 6 предложений и с установкой на предметный ответ
+        (рецепт, объяснение), а не на короткую реплику в диалоге.
+        """
+        if not self.available:
+            return None
+        msgs = ([{"role": "system", "content": ANSWER_SYSTEM}]
+                + list(history or [])[-6:]
+                + [{"role": "user", "content": cmd}])
+        try:
+            t0 = time.time()
+            text = self._request(msgs, timeout=self.timeout, fmt=None,
+                                 temperature=0.3, num_predict=260).strip()
+            log.info("LLM-ответ (%.2f с, %d симв.): %r", time.time() - t0, len(text), cmd)
+            return text or None
+        except Exception:
+            log.exception("LLM-ответ не удался")
             return None
 
     def _warmup(self) -> None:

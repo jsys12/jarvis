@@ -12,16 +12,23 @@ DEFAULT_CONFIG = {
     "wake_words": ["феникс", "финикс", "феникса", "fenix", "phoenix",
                    "джарвис", "jarvis"],
     # Синтез речи: auto (клон голоса из voices/jarvis.wav, если файл есть,
-    # иначе piper) / xtts / piper / winrt / sapi
+    # иначе piper) / silero (чистые голоса, torch) / xtts / piper / winrt / sapi
     "tts_backend": "auto",
     # Референс для клонирования (XTTS-v2): 10-30 с чистой речи без музыки
     "xtts_ref": "voices/jarvis.wav",
-    # Голоса piper: ruslan (чёткий) / dmitri (глубже); сэмплы — scripts/voicedemo.py
-    "tts_voice": "ruslan",
+    # Голос Silero (tts_backend: silero): женские baya / kseniya / xenia,
+    # мужские aidar / eugene
+    "silero_speaker": "baya",
+    # Голоса piper: irina (женский) / ruslan (чёткий) / dmitri (глубже);
+    # сэмплы — scripts/voicedemo.py
+    "tts_voice": "irina",
     # Скорость дикции: 1.0 — обычная, 1.15 — слегка быстрее
     "voice_rate": 1.15,
-    "voice": "Pavel",
+    "voice": "Irina",
     "sample_rate": 16000,
+    # Распознавание речи: vosk (Kaldi) или sherpa-onnx (ONNX Runtime, ~10x быстрее,
+    # модель лежит в models/sherpa-onnx-...; сравнение — scripts/compare_asr.py)
+    "asr_backend": "vosk",
     # Микрофон: null — устройство по умолчанию; число — индекс; строка — поиск
     # по имени (напр. "camo"). Подобрать: python scripts/mics.py
     "input_device": None,
@@ -41,6 +48,13 @@ DEFAULT_CONFIG = {
     "use_llm": True,
     "llm_model": "qwen2.5:1.5b-instruct",
     "ollama_url": "http://127.0.0.1:11434",
+    # Справочные вопросы («рецепт перловой каши», «что такое фотосинтез») разбирает
+    # и отвечает локальная LLM — без открытия браузера. Погода/курсы/новости
+    # по-прежнему уходят в поиск.
+    "local_answers": True,
+    # Стоп-слова: их можно сказать во время озвучки, чтобы ассистент замолчал
+    "stop_words": ["стоп", "хватит", "замолчи", "тихо", "тише", "отмена",
+                   "довольно", "хорош"],
     # «Включи музыку»: запущенному плееру жмётся play (медиа-сессия),
     # иначе плеер из меню «Пуск» запускается и сворачивается после старта
     "music_app": "яндекс музыка",

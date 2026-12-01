@@ -11,8 +11,7 @@ from jarvis import APP_NAME, __version__
 from jarvis.apps import build_apps
 from jarvis.config import load_config
 from jarvis.intents import IntentHandler, normalize
-from jarvis.model import ensure_model
-from jarvis.stt import Listener
+from jarvis.stt import Listener, StopWordWatcher, create_listener
 from jarvis.tray import build_tray
 from jarvis.tts import Speaker
 
@@ -36,12 +35,34 @@ class Jarvis:
         self._awaiting_until = 0.0
         self._wake_words = [normalize(w) for w in config["wake_words"]]
 
+        # Стоп-слова: отдельный распознаватель слушает копию потока, пока идёт
+        # озвучка, — можно перебить длинный ответ словом «стоп»
+        self.stop_watcher = None
+        words = config.get("stop_words") or []
+        if words:
+            try:
+                sentinel = create_listener(config.get("asr_backend", "vosk"),
+                                           base_dir / "models",
+                                           config.get("sample_rate", 16000),
+                                           config.get("input_device"))
+                self.stop_watcher = StopWordWatcher(sentinel, words, listener.tap)
+                log.info("Стоп-слова: %s", ", ".join(words))
+            except Exception:
+                log.exception("Стоп-слова не включились")
+
     def say(self, text: str) -> None:
         if not text:
             return
         self.listener.muted = True
         try:
-            self.speaker.speak(text)
+            if self.stop_watcher is not None:
+                self.stop_watcher.start(text)
+                try:
+                    self.speaker.speak(text, should_stop=self.stop_watcher.triggered)
+                finally:
+                    self.stop_watcher.stop()
+            else:
+                self.speaker.speak(text)
         finally:
             self.listener.flush()
             self.listener.muted = False
@@ -158,7 +179,6 @@ def main() -> None:
     log.info("%s v%s запускается", APP_NAME, __version__)
 
     config = load_config(BASE_DIR)
-    model_dir = ensure_model(BASE_DIR / "models")
 
     # Whisper грузим строго до первого использования WinRT (см. WhisperTranscriber)
     whisper = None
@@ -182,7 +202,10 @@ def main() -> None:
             brain = None
 
     speaker = Speaker(config)
-    listener = Listener(model_dir, config["sample_rate"], config.get("input_device"))
+    # ASR: vosk (по умолчанию) или sherpa-onnx — см. asr_backend в конфиге
+    listener = create_listener(config.get("asr_backend", "vosk"),
+                               BASE_DIR / "models", config["sample_rate"],
+                               config.get("input_device"))
     handler = IntentHandler(config, build_apps(config), brain)
     jarvis = Jarvis(config, listener, speaker, handler, BASE_DIR, whisper)
 

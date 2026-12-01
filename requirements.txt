@@ -6,8 +6,6 @@ piper-tts>=1.3
 # pip install coqui-tts "transformers<5"
 # Для GPU (NVIDIA): CUDA-библиотеки ставятся pip'ом, системная CUDA не нужна.
 # На машине без NVIDIA эти две строки можно удалить — Whisper уйдёт на CPU.
-nvidia-cublas-cu12
-nvidia-cudnn-cu12
 sounddevice>=0.5
 pystray>=0.19
 Pillow>=10
@@ -18,3 +16,15 @@ winrt-Windows.Foundation.Collections>=3.2
 winrt-Windows.Media.SpeechSynthesis>=3.2
 winrt-Windows.Media.Control>=3.2
 winrt-Windows.Storage.Streams>=3.2
+# GPU для Whisper: CUDA-библиотеки из pip (нужны только с NVIDIA;
+# на машине без NVIDIA эти две строки можно удалить — Whisper уйдёт на CPU)
+nvidia-cublas-cu12>=12
+nvidia-cudnn-cu12>=9
+# Silero TTS — голос по умолчанию (tts_backend: silero), чистые русские
+# голоса на CPU. torch ставится CPU-сборкой:
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+torch>=2.2
+omegaconf>=2.3
+# ASR по умолчанию (asr_backend: sherpa) — ONNX Runtime вместо Kaldi.
+# Модель качается отдельно в models/, сравнение — scripts/compare_asr.py
+sherpa-onnx>=2.0
